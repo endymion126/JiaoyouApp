@@ -1,0 +1,28 @@
+{
+  "name": "小晴情绪陪伴",
+  "appid": "__UNI__12DAB6C",
+  "description": "AI 情绪陪伴与语音聊天",
+  "versionName": "0.1.0",
+  "versionCode": "1",
+  "networkTimeout": {
+    "request": 5000,
+    "connectSocket": 5000,
+    "uploadFile": 10000,
+    "downloadFile": 10000
+  },
+  "mp-weixin": {
+    "appid": "wx6cbc3979afb0e3b9",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "minified": false
+    }
+  },
+  "app-plus": {
+    "distribute": {
+      "android": {
+        "permissions": ["android.permission.RECORD_AUDIO"]
+      }
+    }
+  }
+}

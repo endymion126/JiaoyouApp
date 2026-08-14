@@ -1,0 +1,110 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: emotion-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/emotion?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:ENdy1980!}
+    driver-class-name: ${DB_DRIVER:com.mysql.cj.jdbc.Driver}
+  jpa:
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    open-in-view: false
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+  redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:19800120}
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:8081}
+  auth:
+    jwt-secret: ${JWT_SECRET:dev-only-change-me-please}
+
+wechat:
+  mp:
+    appid: ${WECHAT_MP_APPID:}
+    secret: ${WECHAT_MP_SECRET:}
+    mock-openid: ${WECHAT_MOCK_OPENID:dev-openid-local}
+
+llm:
+  zhipu:
+    base-url: ${ZHIPU_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
+    api-key: ${ZHIPU_API_KEY:008f85575dc64ac08abd6af796ab02d8.dDWFtitrAugG1CIH}
+    model: ${ZHIPU_MODEL:GLM-4}
+    task-model: ${ZHIPU_TASK_MODEL:GLM-4}
+    task-temperature: ${ZHIPU_TASK_TEMP:0.3}
+    chat-model: ${ZHIPU_CHAT_MODEL:GLM-4-Flash}
+    chat-temperature: ${ZHIPU_CHAT_TEMP:0.8}
+    utility-model: ${ZHIPU_UTILITY_MODEL:GLM-4-Flash}
+    utility-temperature: ${ZHIPU_UTILITY_TEMP:0.1}
+    timeout-ms: ${ZHIPU_TIMEOUT_MS:80000}
+
+vllm:
+  zhipu:
+    base-url: ${ZHIPU_BASE_URL:https://open.bigmodel.cn/api/paas/v4}
+    api-key: ${ZHIPU_API_KEY:008f85575dc64ac08abd6af796ab02d8.dDWFtitrAugG1CIH}
+    model: ${VLLM_MODEL:GLM-4}
+    timeout-ms: ${VLLM_TIMEOUT_MS:80000}
+
+speech:
+  worker:
+    base-url: ${SPEECH_WORKER_BASE_URL:http://localhost:8091}
+    timeout-ms: ${SPEECH_WORKER_TIMEOUT_MS:60000}
+  vad:
+    scheduler-pool-size: ${VAD_SCHEDULER_POOL_SIZE:8}
+  asr:
+    provider: whisper
+    model: ${WHISPER_MODEL:base}
+    language: ${WHISPER_LANGUAGE:zh}
+  tts:
+    provider: edge-tts
+    voice: ${EDGE_TTS_VOICE:zh-CN-XiaoxiaoNeural}
+    rate: ${EDGE_TTS_RATE:+0%}
+    volume: ${EDGE_TTS_VOLUME:+0%}
+
+device:
+  wake-greeting: ${DEVICE_WAKE_GREETING:你好，我在听}
+  heartbeat-interval-ms: ${DEVICE_HEARTBEAT_INTERVAL_MS:20000}
+  tts:
+    lead-ms: ${DEVICE_TTS_LEAD_MS:350}
+  vision:
+    url: ${DEVICE_VISION_URL:http://192.168.1.13:8080/xiaozhi/vision/explain}
+  vad:
+    silence-ms: ${DEVICE_VAD_SILENCE_MS:500}
+    threshold: ${DEVICE_VAD_THRESHOLD:500}
+    poll-ms: ${DEVICE_VAD_POLL_MS:150}
+    grace-ms: ${DEVICE_VAD_GRACE_MS:1000}
+    bargein-grace-ms: ${DEVICE_VAD_BARGEIN_GRACE_MS:300}
+    voice-confirm-ticks: ${DEVICE_VAD_VOICE_CONFIRM_TICKS:2}
+    packet-size-threshold: ${DEVICE_VAD_PACKET_SIZE_THRESHOLD:18}
+    noise-multiplier: ${DEVICE_VAD_NOISE_MULTIPLIER:1.8}
+    idle-timeout-ms: ${DEVICE_VAD_IDLE_TIMEOUT_MS:300000}
+    idle-close-connection: ${DEVICE_VAD_IDLE_CLOSE_CONNECTION:false}
+  ota:
+    websocket-url: ${DEVICE_WS_URL:ws://192.168.1.13:8080/xiaozhi/v1/}
+    websocket-token-ttl-seconds: ${DEVICE_WS_TOKEN_TTL_SECONDS:6400}
+    bind-code-ttl-seconds: ${DEVICE_BIND_CODE_TTL_SECONDS:600}
+    activation-timeout-ms: ${DEVICE_ACTIVATION_TIMEOUT_MS:3000}
+
+chat:
+  context:
+    chat-history-count: ${CHAT_HISTORY_COUNT:4}
+    chat-history-token-budget: ${CHAT_HISTORY_TOKEN_BUDGET:1200}
+    chat-memory-max-chars: ${CHAT_MEMORY_MAX_CHARS:600}
+    task-memory-max-chars: ${TASK_MEMORY_MAX_CHARS:0}
+
+logging:
+  file:
+    name: D:/pythonproject/JiaoyouApp/backend/logs/backend.log
+  level:
+    com.jiaoyou.emotion: DEBUG

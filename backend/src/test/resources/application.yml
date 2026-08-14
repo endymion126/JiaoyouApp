@@ -1,0 +1,42 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:emotion_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: 19800120
+
+app:
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:8081
+  auth:
+    jwt-secret: test-only
+
+llm:
+  zhipu:
+    base-url: https://open.bigmodel.cn/api/paas/v4
+    api-key:
+    model: glm-4-flash
+    timeout-ms: 1000
+
+vllm:
+  zhipu:
+    base-url: https://open.bigmodel.cn/api/paas/v4
+    api-key:
+    model: glm-4v-flash
+    timeout-ms: 1000
+
+speech:
+  worker:
+    base-url: http://localhost:8091
+    timeout-ms: 1000

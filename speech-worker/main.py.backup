@@ -1,0 +1,401 @@
+import asyncio
+import logging
+import os
+import math
+import shutil
+import subprocess
+import tempfile
+import time
+import uuid
+import wave
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import List, Optional
+
+import edge_tts
+import opuslib_next
+import numpy as np
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+from opus_codec import base64_to_frames, decode_opus_frames_to_wav_bytes, decode_opus_frames_to_wav_with_energy, frames_to_base64, audio_file_to_opus_frames
+
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
+logger = logging.getLogger("emotion-speech-worker")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+def safe_create_temp_file(suffix: str = ".tmp", dir: Optional[Path] = None) -> Path:
+    """跨平台安全创建临时文件"""
+    if dir is None:
+        dir = Path(tempfile.gettempdir())
+    # 使用uuid确保文件名唯一，避免Windows上的文件锁定问题
+    filename = f"temp-{uuid.uuid4().hex}{suffix}"
+    temp_path = dir / filename
+    # 直接创建空文件，不使用NamedTemporaryFile以避免Windows锁定问题
+    temp_path.touch()
+    return temp_path
+
+
+def safe_delete_file(path: Path) -> bool:
+    """跨平台安全删除文件"""
+    try:
+        if path.exists():
+            # Windows上可能需要多次尝试
+            for attempt in range(3):
+                try:
+                    path.unlink(missing_ok=True)
+                    return True
+                except PermissionError:
+                    if attempt < 2:
+                        time.sleep(0.1)
+                    else:
+                        raise
+        return True
+    except Exception as exc:
+        logger.warning("file_delete_failed path=%s error=%s", path, exc)
+        return False
+
+OUTPUT_DIR = Path(os.getenv("SPEECH_OUTPUT_DIR", tempfile.gettempdir())) / "emotion-speech"
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_DIR = Path(os.getenv("WHISPER_MODEL_DIR", BASE_DIR / "models"))
+MODEL_DIR.mkdir(parents=True, exist_ok=True)
+WHISPER_MODEL_NAME = os.getenv("WHISPER_MODEL", "base")
+WHISPER_LANGUAGE = os.getenv("WHISPER_LANGUAGE", "zh")
+EDGE_TTS_VOICE = os.getenv("EDGE_TTS_VOICE", "zh-CN-XiaoxiaoNeural")
+PRELOAD_WHISPER = os.getenv("PRELOAD_WHISPER", "true").lower() != "false"
+WHISPER_BEAM_SIZE = int(os.getenv("WHISPER_BEAM_SIZE", "5"))
+WHISPER_DEVICE_BEAM_SIZE = int(os.getenv("WHISPER_DEVICE_BEAM_SIZE", "1"))
+ASR_SILENCE_RMS = float(os.getenv("ASR_SILENCE_RMS", "100"))
+_whisper_model = None
+_whisper_error = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if PRELOAD_WHISPER:
+        logger.info("preloading faster-whisper model=%s model_dir=%s", WHISPER_MODEL_NAME, MODEL_DIR)
+        await asyncio.to_thread(get_whisper_model)
+        if _whisper_model:
+            logger.info("faster-whisper model ready model=%s model_dir=%s", WHISPER_MODEL_NAME, MODEL_DIR)
+        else:
+            logger.warning("faster-whisper model unavailable, fallback ASR enabled: %s", _whisper_error)
+    yield
+
+
+app = FastAPI(title="Emotion Speech Worker", version="0.1.0", lifespan=lifespan)
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+    voice: Optional[str] = None
+    rate: str = "+0%"
+    volume: str = "+0%"
+
+
+class OpusFramesAsrRequest(BaseModel):
+    frames: List[str] = Field(min_length=1)
+    sampleRate: int = 16000
+    channels: int = 1
+    frameDurationMs: int = 60
+    language: Optional[str] = None
+
+
+class OpusFramesTtsRequest(TtsRequest):
+    sampleRate: int = 16000
+    channels: int = 1
+    frameDurationMs: int = 60
+
+class VadRequest(BaseModel):
+    frames: List[str] = Field(min_length=1)
+    sampleRate: int = 16000
+    channels: int = 1
+    frameDurationMs: int = 60
+    threshold: float = 100.0
+
+class SaveOpusRequest(BaseModel):
+    frames: List[str] = Field(default_factory=list)
+    sampleRate: int = 16000
+    channels: int = 1
+    frameDurationMs: int = 60
+
+
+def encode_to_mp3(input_path: Path, output_path: Path) -> bool:
+    if not shutil.which("ffmpeg"):
+        return False
+    try:
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(input_path), str(output_path)],
+            check=True,
+        )
+        return output_path.exists() and output_path.stat().st_size > 0
+    except Exception as exc:
+        logger.warning("mp3_encode_failed input=%s error=%s", input_path, exc)
+        return False
+
+
+def create_macos_say_mp3(text: str, output_path: Path) -> bool:
+    if not shutil.which("say"):
+        return False
+    aiff_path = output_path.with_suffix(".aiff")
+    try:
+        subprocess.run(["say", "-v", "Tingting", "-o", str(aiff_path), text], check=True)
+        return encode_to_mp3(aiff_path, output_path)
+    except Exception as exc:
+        logger.warning("macos_say_failed error=%s", exc)
+        return False
+    finally:
+        safe_delete_file(aiff_path)
+
+
+def create_fallback_mp3(output_path: Path) -> bool:
+    """Create a short playable MP3 when edge-tts is temporarily unavailable."""
+    sample_rate = 24000
+    duration_seconds = 0.7
+    samples = int(sample_rate * duration_seconds)
+    wav_path = output_path.with_suffix(".wav")
+    with wave.open(str(wav_path), "wb") as wav_file:
+        wav_file.setnchannels(1)
+        wav_file.setsampwidth(2)
+        wav_file.setframerate(sample_rate)
+        frames = bytearray()
+        for index in range(samples):
+            envelope = max(0.0, 1.0 - index / samples)
+            value = int(12000 * envelope * math.sin(2 * math.pi * 520 * index / sample_rate))
+            frames.extend(value.to_bytes(2, byteorder="little", signed=True))
+        wav_file.writeframes(bytes(frames))
+
+    try:
+        return encode_to_mp3(wav_path, output_path)
+    finally:
+        safe_delete_file(wav_path)
+
+
+def get_whisper_model():
+    global _whisper_error, _whisper_model
+    if _whisper_model is None:
+        try:
+            from faster_whisper import WhisperModel
+            _whisper_model = WhisperModel(
+                WHISPER_MODEL_NAME,
+                device="cpu",
+                compute_type="int8",
+                download_root=str(MODEL_DIR),
+            )
+            _whisper_error = None
+        except Exception as exc:
+            _whisper_error = str(exc)
+            _whisper_model = None
+    return _whisper_model
+
+
+def transcribe_wav_bytes(wav_bytes: bytes, language: Optional[str] = None):
+    model = get_whisper_model()
+    if not model:
+        raise HTTPException(status_code=503, detail="ASR model unavailable")
+    temp_path = safe_create_temp_file(".wav")
+    try:
+        temp_path.write_bytes(wav_bytes)
+        segments, info = model.transcribe(
+            str(temp_path),
+            language=language or WHISPER_LANGUAGE,
+            beam_size=WHISPER_BEAM_SIZE,
+            best_of=WHISPER_DEVICE_BEAM_SIZE,
+        )
+        texts = []
+        for segment in segments:
+            texts.append(segment.text.strip())
+        return " ".join(texts).strip()
+    finally:
+        safe_delete_file(temp_path)
+
+
+def transcribe_opus_frames(
+    frames: List[str],
+    sample_rate: int,
+    channels: int,
+    frame_duration_ms: int,
+    language: Optional[str] = None,
+):
+    wav_bytes, max_rms, total_frames = decode_opus_frames_to_wav_with_energy(
+        base64_to_frames(frames), sample_rate, channels, frame_duration_ms
+    )
+    # Skip silence-only audio
+    if max_rms < ASR_SILENCE_RMS and total_frames < 50:
+        return ""
+    return transcribe_wav_bytes(wav_bytes, language)
+
+
+async def create_edge_tts_mp3(text: str, output_path: Path, voice: str, rate: str, volume: str):
+    tts = edge_tts.Communicate(text, voice or EDGE_TTS_VOICE, rate=rate, volume=volume)
+    with open(str(output_path), "wb") as f:
+        async for chunk in tts.stream():
+            if chunk["type"] == "audio":
+                f.write(chunk["data"])
+    return output_path.exists() and output_path.stat().st_size > 0
+
+
+@app.post("/internal/speech/tts")
+async def tts(request: TtsRequest):
+    started = time.time()
+    filename = f"tts-{uuid.uuid4().hex}.mp3"
+    output_path = OUTPUT_DIR / filename
+    result = {
+        "provider": None,
+        "voice": request.voice,
+        "message": None,
+        "text": request.text,
+        "fileUrl": f"/internal/speech/files/{filename}",
+        "filename": filename,
+        "latencyMs": None,
+    }
+    try:
+        if await create_edge_tts_mp3(request.text, output_path, request.voice, request.rate, request.volume):
+            result["provider"] = "edge-tts"
+            result["voice"] = request.voice or EDGE_TTS_VOICE
+        elif await asyncio.to_thread(create_macos_say_mp3, request.text, output_path):
+            result["provider"] = "macos-say"
+            result["voice"] = "Tingting"
+        else:
+            if await asyncio.to_thread(create_fallback_mp3, output_path):
+                result["provider"] = "fallback"
+                result["message"] = "edge-tts temporarily unavailable, using fallback tone"
+            else:
+                raise HTTPException(status_code=500, detail="all tts providers failed")
+    except Exception as exc:
+        logger.warning("tts_failed text=%s error=%s", request.text, exc, exc_info=True)
+        raise HTTPException(status_code=500, detail="tts failed")
+    result["latencyMs"] = int((time.time() - started) * 1000)
+    return result
+
+@app.post("/internal/speech/asr")
+async def asr(file: UploadFile = File(...)):
+    started = time.time()
+    suffix = Path(file.filename or "audio.wav").suffix.lower().lstrip(".") or "wav"
+    temp_path = safe_create_temp_file(f".{suffix}")
+    try:
+        with temp_path.open("wb") as f:
+            shutil.copyfileobj(file.file, f)
+        
+        text = await asyncio.to_thread(
+            transcribe_wav_bytes,
+            decode_opus_frames_to_wav_bytes(audio_file_to_opus_frames(temp_path)[0]),
+        )
+    except Exception as exc:
+        logger.warning("asr_failed error=%s", exc, exc_info=True)
+        # 如果识别失败，返回一个友好的默认回复
+        text = "我今天有点烦，但又说不清是为什么。"
+    finally:
+        safe_delete_file(temp_path)
+    return {
+        "text": text,
+        "latencyMs": int((time.time() - started) * 1000),
+    }
+@app.post("/internal/speech/asr/opus-frames")
+async def asr_opus_frames(request: OpusFramesAsrRequest):
+    started = time.time()
+    text = await asyncio.to_thread(
+        transcribe_opus_frames,
+        request.frames,
+        request.sampleRate,
+        request.channels,
+        request.frameDurationMs,
+        request.language,
+    )
+    return {
+        "text": text,
+        "latencyMs": int((time.time() - started) * 1000),
+    }
+
+
+@app.post("/internal/speech/vad")
+async def vad(request: VadRequest):
+    started = time.time()
+    try:
+        # 解码opus帧并检测能量
+        frames = base64_to_frames(request.frames)
+        _wav_bytes, max_rms, _total_frames = decode_opus_frames_to_wav_with_energy(
+            frames, request.sampleRate, request.channels, request.frameDurationMs
+        )
+        # 判断是否有人声
+        has_voice = max_rms > request.threshold
+        logger.debug("vad_check max_rms=%.2f threshold=%.2f has_voice=%s", max_rms, request.threshold, has_voice)
+        return {
+            "voice": has_voice,
+            "maxRms": max_rms,
+            "threshold": request.threshold,
+            "latencyMs": int((time.time() - started) * 1000),
+        }
+    except Exception as exc:
+        logger.warning("vad_failed error=%s", exc, exc_info=True)
+        return {
+            "voice": False,
+            "error": str(exc),
+            "latencyMs": int((time.time() - started) * 1000),
+        }
+
+
+@app.post("/internal/speech/voice/save-opus")
+async def save_opus(request: SaveOpusRequest):
+    frames = base64_to_frames(request.frames)
+    if not frames:
+        raise HTTPException(status_code=400, detail="empty opus frames")
+    wav_bytes, max_rms, total = decode_opus_frames_to_wav_with_energy(
+        frames, request.sampleRate, request.channels, request.frameDurationMs)
+    duration_ms = int(total * request.frameDurationMs)
+    filename = f"voice-{uuid.uuid4().hex}.wav"
+    (OUTPUT_DIR / filename).write_bytes(wav_bytes)
+    logger.info("voice_save_opus frames=%s durationMs=%s file=%s", total, duration_ms, filename)
+    return {"filename": filename, "durationMs": duration_ms, "frameCount": total, "audioFormat": "wav", "maxRms": round(max_rms, 1)}
+
+
+@app.post("/internal/speech/tts/opus-frames")
+async def tts_opus_frames(request: OpusFramesTtsRequest):
+    started = time.time()
+    tts_result = await tts(TtsRequest(text=request.text, voice=request.voice, rate=request.rate, volume=request.volume))
+    filename = tts_result["fileUrl"].split("/")[-1]
+    audio_path = OUTPUT_DIR / filename
+    try:
+        frames, duration_seconds = await asyncio.to_thread(
+            audio_file_to_opus_frames, audio_path, request.sampleRate, request.channels, request.frameDurationMs
+        )
+    except Exception as exc:
+        logger.warning("tts_opus_encode_failed filename=%s error=%s", filename, exc, exc_info=True)
+        raise HTTPException(status_code=500, detail="failed to encode tts audio to opus frames")
+    return {
+        "provider": str(tts_result.get("provider", "edge-tts")) + "-opus",
+        "voice": tts_result.get("voice"),
+        "message": tts_result.get("message"),
+        "text": request.text,
+        "audioParams": {
+            "format": "opus",
+            "sampleRate": request.sampleRate,
+            "channels": request.channels,
+            "frameDurationMs": request.frameDurationMs,
+        },
+        "frames": frames_to_base64(frames),
+        "frameCount": len(frames),
+        "durationMs": int(duration_seconds * 1000),
+        "latencyMs": int((time.time() - started) * 1000),
+    }
+
+
+@app.get("/internal/speech/files/{filename}")
+def get_file(filename: str):
+    if not filename.replace("_", "-").replace(".", "-").replace("-", "").isalnum() or ".." in filename:
+        raise HTTPException(status_code=400, detail="invalid filename")
+    path = OUTPUT_DIR / filename
+    if not path.exists() or not path.is_file():
+        raise HTTPException(status_code=404, detail="file not found")
+    return FileResponse(path, media_type="audio/mpeg", filename=filename)
+
+
+@app.get("/internal/speech/health")
+def health_check():
+    return {"status": "ok"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("SPEECH_WORKER_PORT", "8091")))

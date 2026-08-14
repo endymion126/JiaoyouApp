@@ -1,0 +1,254 @@
+CREATE TABLE users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  nickname VARCHAR(80) NOT NULL,
+  avatar_url VARCHAR(500),
+  status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+  source VARCHAR(32) NOT NULL DEFAULT 'GUEST',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_profiles (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  age_group VARCHAR(32),
+  tone_preference VARCHAR(32) DEFAULT 'WARM',
+  avatar_role VARCHAR(32) DEFAULT 'XIAOQING',
+  memory_enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_user_profiles_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE auth_identities (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  provider VARCHAR(32) NOT NULL,
+  provider_user_id VARCHAR(128) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (provider, provider_user_id),
+  CONSTRAINT fk_auth_identities_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE chat_sessions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  title VARCHAR(160) NOT NULL DEFAULT '新的对话',
+  source VARCHAR(32) NOT NULL DEFAULT 'APP',
+  status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_chat_sessions_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE chat_messages (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  session_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  role VARCHAR(32) NOT NULL,
+  content TEXT NOT NULL,
+  avatar_state VARCHAR(32),
+  emotion_tags VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_chat_messages_session FOREIGN KEY (session_id) REFERENCES chat_sessions(id),
+  CONSTRAINT fk_chat_messages_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE emotion_checkins (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  session_id BIGINT,
+  emotion VARCHAR(32) NOT NULL,
+  intensity INT NOT NULL,
+  scene VARCHAR(32),
+  note VARCHAR(1000),
+  source VARCHAR(32) NOT NULL DEFAULT 'MANUAL',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_emotion_checkins_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE llm_call_logs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  session_id BIGINT,
+  provider VARCHAR(32) NOT NULL,
+  model VARCHAR(80) NOT NULL,
+  input_tokens INT DEFAULT 0,
+  output_tokens INT DEFAULT 0,
+  latency_ms INT DEFAULT 0,
+  success BOOLEAN NOT NULL DEFAULT TRUE,
+  error_message VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE speech_tasks (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  device_id BIGINT,
+  task_type VARCHAR(32) NOT NULL,
+  provider VARCHAR(32) NOT NULL,
+  audio_path VARCHAR(500),
+  text_content TEXT,
+  duration_ms INT DEFAULT 0,
+  latency_ms INT DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'PENDING',
+  error_message VARCHAR(500),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_memories (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  memory_key VARCHAR(80) NOT NULL,
+  memory_value TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_user_memories_user FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+CREATE TABLE devices (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  device_id VARCHAR(100) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  device_type VARCHAR(60) NOT NULL DEFAULT 'ESP32',
+  device_token_hash VARCHAR(255) NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'UNBOUND',
+  firmware_version VARCHAR(60),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE device_bindings (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  device_pk BIGINT NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+  bound_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_device_bindings_user FOREIGN KEY (user_id) REFERENCES users(id),
+  CONSTRAINT fk_device_bindings_device FOREIGN KEY (device_pk) REFERENCES devices(id)
+);
+
+CREATE TABLE device_events (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  device_pk BIGINT,
+  event_type VARCHAR(60) NOT NULL,
+  payload TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE safety_events (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  event_type VARCHAR(60) NOT NULL,
+  risk_level VARCHAR(32) NOT NULL,
+  action_taken VARCHAR(120),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE avatar_assets (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  role_key VARCHAR(60) NOT NULL,
+  state_key VARCHAR(60) NOT NULL,
+  asset_url VARCHAR(500) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (role_key, state_key)
+);
+
+CREATE TABLE app_configs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  config_key VARCHAR(120) NOT NULL UNIQUE,
+  config_value TEXT NOT NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE admin_users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(80) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(32) NOT NULL DEFAULT 'OPERATOR',
+  status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE admin_audit_logs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  admin_id BIGINT,
+  action VARCHAR(120) NOT NULL,
+  target_type VARCHAR(80),
+  target_id VARCHAR(80),
+  ip_address VARCHAR(80),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE usage_records (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  usage_type VARCHAR(60) NOT NULL,
+  quantity DECIMAL(12, 2) NOT NULL DEFAULT 1,
+  unit VARCHAR(32) NOT NULL DEFAULT 'COUNT',
+  source_id VARCHAR(120),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE usage_daily_summaries (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT,
+  summary_date DATE NOT NULL,
+  text_chat_count INT NOT NULL DEFAULT 0,
+  voice_seconds INT NOT NULL DEFAULT 0,
+  tts_chars INT NOT NULL DEFAULT 0,
+  device_minutes INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (user_id, summary_date)
+);
+
+CREATE TABLE billing_plans (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  plan_code VARCHAR(60) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  price_cents INT NOT NULL DEFAULT 0,
+  billing_cycle VARCHAR(32) NOT NULL DEFAULT 'MONTHLY',
+  text_chat_quota INT NOT NULL DEFAULT 0,
+  voice_seconds_quota INT NOT NULL DEFAULT 0,
+  device_quota INT NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'ACTIVE',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE user_entitlements (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  plan_code VARCHAR(60) NOT NULL,
+  text_chat_remaining INT NOT NULL DEFAULT 0,
+  voice_seconds_remaining INT NOT NULL DEFAULT 0,
+  valid_until TIMESTAMP,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE quota_transactions (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  quota_type VARCHAR(60) NOT NULL,
+  delta_value INT NOT NULL,
+  reason VARCHAR(160) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  plan_code VARCHAR(60) NOT NULL,
+  amount_cents INT NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'CREATED',
+  external_order_id VARCHAR(120),
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE practice_records (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  practice_key VARCHAR(80) NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'STARTED',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at TIMESTAMP
+);

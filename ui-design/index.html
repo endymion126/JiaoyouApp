@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>小晴 / 小暖 - 情绪陪伴 UI 设计稿</title>
+  <style>
+    :root {
+      --ink: #25211d;
+      --muted: #81776c;
+      --paper: #fbf4e8;
+      --paper-2: #fffaf1;
+      --sun: #f6b85a;
+      --coral: #e9785f;
+      --moss: #7c9b79;
+      --aqua: #83b8b5;
+      --night: #263548;
+      --lilac: #b9aacd;
+      --line: rgba(54, 43, 35, .16);
+      --shadow: 0 22px 60px rgba(58, 44, 28, .18);
+      --soft-shadow: 0 12px 34px rgba(58, 44, 28, .12);
+      --radius: 32px;
+      --phone-w: 390px;
+      --phone-h: 844px;
+      font-family: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 8%, rgba(246, 184, 90, .34), transparent 26%),
+        radial-gradient(circle at 90% 12%, rgba(131, 184, 181, .38), transparent 28%),
+        radial-gradient(circle at 50% 90%, rgba(185, 170, 205, .34), transparent 30%),
+        linear-gradient(135deg, #f6ead8 0%, #faf4ec 42%, #edf3ef 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .42;
+      background-image:
+        linear-gradient(rgba(54, 43, 35, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(54, 43, 35, .05) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: radial-gradient(circle at center, black, transparent 78%);
+    }
+
+    .hero {
+      padding: 56px 48px 24px;
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) auto;
+      gap: 32px;
+      align-items: end;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 250, 241, .64);
+      box-shadow: var(--soft-shadow);
+      font-size: 13px;
+      color: var(--muted);
+      backdrop-filter: blur(12px);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--coral);
+      box-shadow: 0 0 0 6px rgba(233, 120, 95, .12);
+    }
+
+    h1 {
+      margin: 22px 0 14px;
+      max-width: 980px;
+      font-family: Georgia, "Songti SC", serif;
+      font-size: clamp(42px, 6vw, 86px);
+      line-height: .96;
+      letter-spacing: -3px;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    .legend {
+      width: 360px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: rgba(255, 250, 241, .7);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(14px);
+    }
+
+    .legend h3 { margin: 0 0 14px; font-size: 18px; }
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .chip {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.55);
+      border: 1px solid rgba(54,43,35,.1);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .chip b { display: block; color: var(--ink); font-size: 14px; margin-bottom: 2px; }
+
+    .section-title {
+      margin: 60px 48px 22px;
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 24px;
+      border-top: 1px solid var(--line);
+      padding-top: 28px;
+    }
+    .section-title h2 {
+      margin: 0;
+      font-family: Georgia, "Songti SC", serif;
+      font-size: 34px;
+      letter-spacing: -1px;
+    }
+    .section-title span { color: var(--muted); }
+
+    .board {
+      padding: 10px 48px 72px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(var(--phone-w), var(--phone-w)));
+      gap: 34px;
+      align-items: start;
+    }
+
+    .phone-wrap { width: var(--phone-w); }
+    .screen-name {
+      margin: 0 0 12px;
+      padding-left: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .screen-name b { color: var(--ink); font-size: 16px; }
+
+    .phone {
+      position: relative;
+      width: var(--phone-w);
+      height: var(--phone-h);
+      overflow: hidden;
+      border-radius: 44px;
+      border: 10px solid #2b2928;
+      background: var(--paper);
+      box-shadow: 0 28px 80px rgba(30, 25, 20, .28);
+    }
+
+    .phone::before {
+      content: "";
+      position: absolute;
+      z-index: 20;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 118px;
+      height: 32px;
+      border-radius: 999px;
+      background: #2b2928;
+    }
+
+    .status {
+      position: relative;
+      z-index: 2;
+      height: 48px;
+      padding: 12px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .bars { display: flex; gap: 4px; align-items: end; }
+    .bars i { display:block; width:4px; border-radius:4px; background:var(--ink); opacity:.8; }
+    .bars i:nth-child(1){height:7px}.bars i:nth-child(2){height:10px}.bars i:nth-child(3){height:13px}
+
+    .app {
+      position: relative;
+      height: calc(100% - 48px);
+      padding: 14px 20px 18px;
+      overflow: hidden;
+    }
+
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(8px);
+      opacity: .72;
+      pointer-events:none;
+    }
+    .b1 { width: 210px; height: 210px; background: rgba(246,184,90,.55); top: 64px; right: -76px; }
+    .b2 { width: 180px; height: 180px; background: rgba(131,184,181,.48); top: 220px; left: -80px; }
+    .b3 { width: 160px; height: 160px; background: rgba(185,170,205,.42); bottom: 130px; right: -54px; }
+
+    .topbar { position: relative; z-index: 2; display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+    .hello { font-size: 13px; color: var(--muted); }
+    .hello b { display:block; color:var(--ink); font-size:24px; letter-spacing:-.8px; margin-top:3px; }
+    .round-btn {
+      width: 42px; height: 42px; border-radius: 50%;
+      display:grid; place-items:center;
+      border:1px solid rgba(54,43,35,.12);
+      background: rgba(255,250,241,.74);
+      box-shadow: var(--soft-shadow);
+      font-size: 18px;
+    }
+
+    .avatar-stage {
+      position: relative;
+      z-index: 1;
+      height: 270px;
+      margin: 4px 0 18px;
+      border-radius: 38px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(255,255,255,.92), transparent 34%),
+        linear-gradient(160deg, rgba(255,250,241,.86), rgba(246,184,90,.16));
+      border: 1px solid rgba(54,43,35,.1);
+      box-shadow: var(--shadow);
+    }
+
+    .avatar-stage.night {
+      background:
+        radial-gradient(circle at 50% 34%, rgba(255,255,255,.18), transparent 32%),
+        linear-gradient(160deg, #263548, #5a6680 58%, #dfc6a5);
+      color: #fff7e8;
+    }
+
+    .orb {
+      position: absolute;
+      left: 50%; top: 48%; transform: translate(-50%, -50%);
+      width: 126px; height: 126px;
+      border-radius: 46% 54% 44% 56%;
+      background: linear-gradient(145deg, #fff4d9, #f6b85a 46%, #e9785f);
+      box-shadow: inset -14px -16px 24px rgba(117,67,45,.18), 0 28px 40px rgba(233,120,95,.2);
+      animation: breathe 4s ease-in-out infinite;
+    }
+    .orb::before, .orb::after {
+      content:""; position:absolute; top:45px; width:12px; height:16px; border-radius:50%; background:#4b3a31;
+    }
+    .orb::before { left:39px; } .orb::after { right:39px; }
+    .smile { position:absolute; left:50%; top:74px; transform:translateX(-50%); width:34px; height:16px; border-bottom:4px solid #4b3a31; border-radius: 0 0 30px 30px; }
+    @keyframes breathe { 0%,100% { transform: translate(-50%,-50%) scale(1); border-radius:46% 54% 44% 56%; } 50% { transform: translate(-50%,-54%) scale(1.06); border-radius:55% 45% 58% 42%; } }
+
+    .orbit { position:absolute; inset:28px; border:1px dashed rgba(54,43,35,.16); border-radius:50%; animation: spin 16s linear infinite; }
+    .orbit::before { content:""; position:absolute; width:12px; height:12px; border-radius:50%; background:var(--moss); top:18px; left:58px; box-shadow: 90px 110px 0 var(--lilac), -24px 142px 0 var(--aqua); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .avatar-caption { position:absolute; left:20px; right:20px; bottom:18px; display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); }
+    .mood-pill { padding:8px 12px; border-radius:999px; background:rgba(255,255,255,.62); border:1px solid rgba(54,43,35,.1); color:var(--ink); }
+
+    .card { position:relative; z-index:2; border:1px solid rgba(54,43,35,.1); background:rgba(255,250,241,.72); border-radius:28px; box-shadow:var(--soft-shadow); backdrop-filter:blur(12px); }
+    .prompt-card { padding:18px; }
+    .prompt-card h3 { margin:0 0 8px; font-size:19px; letter-spacing:-.4px; }
+    .prompt-card p { margin:0; color:var(--muted); line-height:1.55; font-size:14px; }
+
+    .quick-grid { position:relative; z-index:2; margin-top:14px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .quick { padding:14px; border-radius:22px; background:rgba(255,255,255,.58); border:1px solid rgba(54,43,35,.1); font-size:13px; min-height:76px; }
+    .quick b { display:block; font-size:18px; margin-bottom:8px; }
+
+    .tabbar { position:absolute; z-index:8; left:18px; right:18px; bottom:16px; height:66px; border-radius:28px; background:rgba(43,41,40,.88); color:#fff7e8; display:flex; align-items:center; justify-content:space-around; box-shadow:0 20px 40px rgba(43,41,40,.26); backdrop-filter:blur(16px); }
+    .tab { text-align:center; font-size:11px; opacity:.72; }
+    .tab b { display:block; font-size:19px; margin-bottom:2px; }
+    .tab.active { opacity:1; color:#ffd782; }
+
+    .chat-list { position:relative; z-index:2; height: 548px; padding-bottom: 16px; overflow:hidden; }
+    .bubble { max-width: 82%; padding: 13px 15px; margin: 10px 0; border-radius: 22px; font-size:14px; line-height:1.55; box-shadow: var(--soft-shadow); }
+    .bubble.ai { background:rgba(255,250,241,.82); border:1px solid rgba(54,43,35,.1); border-top-left-radius:8px; }
+    .bubble.me { margin-left:auto; background:#2f3d4e; color:#fff7e8; border-top-right-radius:8px; }
+    .mini-avatar { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; margin:4px 0 2px; }
+    .face { width:28px; height:28px; border-radius:50%; background:linear-gradient(145deg,#fff4d9,#f6b85a,#e9785f); position:relative; }
+    .typing { display:flex; gap:5px; padding:15px; width:74px; }
+    .typing i { width:7px; height:7px; border-radius:50%; background:var(--muted); animation: hop 1s infinite ease-in-out; }
+    .typing i:nth-child(2){animation-delay:.12s}.typing i:nth-child(3){animation-delay:.24s}
+    @keyframes hop { 50%{ transform:translateY(-5px); opacity:.45; } }
+
+    .composer { position:absolute; z-index:9; left:20px; right:20px; bottom:88px; display:flex; align-items:center; gap:10px; }
+    .input { flex:1; height:52px; border-radius:22px; background:rgba(255,250,241,.86); border:1px solid rgba(54,43,35,.12); display:flex; align-items:center; padding:0 16px; color:var(--muted); box-shadow:var(--soft-shadow); font-size:14px; }
+    .mic { width:54px; height:54px; border-radius:22px; display:grid; place-items:center; background:var(--coral); color:white; font-size:22px; box-shadow:0 16px 34px rgba(233,120,95,.32); }
+
+    .record-panel { position:relative; z-index:2; height: 602px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+    .wave-ring { position:relative; width:220px; height:220px; border-radius:50%; display:grid; place-items:center; margin-bottom:24px; }
+    .wave-ring span { position:absolute; inset:0; border-radius:50%; border:1px solid rgba(233,120,95,.24); animation:pulse 2.6s infinite; }
+    .wave-ring span:nth-child(2){ inset:22px; animation-delay:.25s; border-color:rgba(246,184,90,.34); }
+    .wave-ring span:nth-child(3){ inset:44px; animation-delay:.5s; border-color:rgba(131,184,181,.36); }
+    @keyframes pulse { 0%{ transform:scale(.9); opacity:.9; } 100%{ transform:scale(1.14); opacity:.1; } }
+    .big-mic { width:112px; height:112px; border-radius:40px; display:grid; place-items:center; background:linear-gradient(145deg,var(--coral),#d95848); color:white; font-size:42px; box-shadow:0 28px 44px rgba(233,120,95,.34); }
+    .record-panel h3 { margin:0 0 8px; font-size:24px; }
+    .record-panel p { margin:0; color:var(--muted); line-height:1.6; }
+    .asr-card { width:100%; margin-top:28px; padding:16px; text-align:left; }
+    .asr-card small { color:var(--muted); }
+    .asr-card div { margin-top:8px; line-height:1.55; }
+
+    .checkin-title { position:relative; z-index:2; margin-top:8px; }
+    .checkin-title h2 { margin:0; font-size:30px; letter-spacing:-1px; }
+    .checkin-title p { margin:8px 0 0; color:var(--muted); line-height:1.5; }
+    .mood-grid { position:relative; z-index:2; margin-top:24px; display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    .mood { height:112px; border-radius:30px; border:1px solid rgba(54,43,35,.1); padding:16px; background:rgba(255,250,241,.68); box-shadow:var(--soft-shadow); display:flex; flex-direction:column; justify-content:space-between; }
+    .mood .emoji { font-size:30px; }
+    .mood b { font-size:17px; }
+    .mood.active { background:#2f3d4e; color:#fff7e8; transform:rotate(-1deg); }
+    .slider-card { position:relative; z-index:2; margin-top:14px; padding:18px; }
+    .slider-line { height:10px; border-radius:999px; background:linear-gradient(90deg,var(--aqua),var(--sun),var(--coral)); margin:16px 0 8px; position:relative; }
+    .slider-line::after { content:""; position:absolute; left:63%; top:50%; transform:translate(-50%,-50%); width:28px; height:28px; border-radius:50%; background:white; border:6px solid var(--coral); box-shadow:0 8px 18px rgba(233,120,95,.28); }
+
+    .chart-card { position:relative; z-index:2; padding:18px; margin-top:12px; }
+    .chart-head { display:flex; justify-content:space-between; align-items:start; margin-bottom:18px; }
+    .chart-head h3 { margin:0; font-size:22px; }
+    .chart { height:190px; display:flex; align-items:end; gap:10px; padding-top:14px; }
+    .bar { flex:1; border-radius:999px 999px 12px 12px; background:linear-gradient(180deg,var(--sun),var(--coral)); min-height:30px; position:relative; }
+    .bar:nth-child(2n){ background:linear-gradient(180deg,var(--aqua),var(--moss)); }
+    .bar::after { content:attr(data-d); position:absolute; bottom:-22px; left:50%; transform:translateX(-50%); font-size:11px; color:var(--muted); }
+    .insight { position:relative; z-index:2; margin-top:34px; padding:18px; background:#2f3d4e; color:#fff7e8; }
+    .insight p { color:rgba(255,247,232,.76); line-height:1.55; margin:8px 0 0; }
+
+    .device-hero { position:relative; z-index:2; margin-top:6px; padding:22px; min-height:218px; overflow:hidden; background:linear-gradient(145deg,#2f3d4e,#617084); color:#fff7e8; }
+    .device-hero::after { content:""; position:absolute; width:168px; height:168px; border-radius:50%; background:rgba(246,184,90,.35); right:-48px; bottom:-38px; filter:blur(2px); }
+    .device-hero h3 { margin:0; font-size:25px; letter-spacing:-.8px; }
+    .device-hero p { max-width:210px; color:rgba(255,247,232,.72); line-height:1.6; }
+    .device-ill { position:absolute; right:28px; bottom:28px; width:92px; height:120px; border-radius:32px 32px 42px 42px; background:#fff7e8; box-shadow:inset -10px -14px 20px rgba(0,0,0,.08); }
+    .device-ill::before { content:""; position:absolute; width:54px; height:54px; border-radius:50%; background:linear-gradient(145deg,#f6b85a,#e9785f); top:22px; left:19px; }
+    .device-list { position:relative; z-index:2; margin-top:14px; display:grid; gap:10px; }
+    .device-item { padding:14px; display:flex; align-items:center; gap:12px; }
+    .status-dot { width:11px; height:11px; border-radius:50%; background:#77b47b; box-shadow:0 0 0 6px rgba(119,180,123,.14); }
+    .device-item b { display:block; }
+    .device-item span { color:var(--muted); font-size:12px; }
+
+    .elder .avatar-stage { height:236px; background:linear-gradient(160deg,#fff7e8,#e9d2aa); }
+    .elder .orb { background:linear-gradient(145deg,#fff7e8,#dfbd78 48%,#8bb193); }
+    .family-card { position:relative; z-index:2; margin-top:14px; padding:18px; }
+    .family-card h3 { margin:0 0 12px; font-size:21px; }
+    .family-row { display:flex; justify-content:space-between; padding:11px 0; border-bottom:1px solid rgba(54,43,35,.09); color:var(--muted); }
+    .family-row b { color:var(--ink); }
+
+    .spec {
+      margin: 0 48px 80px;
+      padding: 30px;
+      border-radius: 34px;
+      background: rgba(255,250,241,.72);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(16px);
+      display:grid;
+      grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+      gap:22px;
+    }
+    .spec h3 { margin:0 0 12px; font-size:18px; }
+    .spec p, .spec li { color:var(--muted); line-height:1.65; font-size:14px; }
+    .spec ul { margin:0; padding-left:18px; }
+    .palette { display:flex; gap:10px; flex-wrap:wrap; }
+    .swatch { width:42px; height:42px; border-radius:15px; border:1px solid rgba(54,43,35,.12); box-shadow: var(--soft-shadow); }
+
+    @media (max-width: 920px) {
+      .hero { grid-template-columns:1fr; padding:36px 22px 10px; }
+      .legend { width:100%; }
+      .section-title { margin:44px 22px 18px; display:block; }
+      .board { padding:10px 22px 56px; grid-template-columns:1fr; justify-items:center; }
+      .spec { margin:0 22px 56px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <div class="kicker"><span class="dot"></span> 情绪陪伴 · 微信小程序 / Android App · UniApp 可落地</div>
+      <h1>小晴与小暖，像一盏会回应的情绪灯。</h1>
+      <p>视觉方向采用“温暖纸感 + 柔和生命体 + 睡前暖光”的陪伴感，不走医疗化、工具化路线。第一期通过 GIF 表情状态切换实现虚拟形象，用语音、情绪签到、设备连接形成核心体验闭环。</p>
+    </div>
+    <aside class="legend">
+      <h3>设计关键词</h3>
+      <div class="legend-grid">
+        <div class="chip"><b>情绪翻译官</b>把混乱说清楚</div>
+        <div class="chip"><b>温暖边界</b>陪伴但不越界</div>
+        <div class="chip"><b>可爱可信</b>软萌但不幼稚</div>
+        <div class="chip"><b>适老友好</b>大字、语音、少操作</div>
+      </div>
+    </aside>
+  </header>
+
+  <div class="section-title"><h2>小程序 / App 核心界面</h2><span>390 × 844 设计板，可按 rpx 等比落地</span></div>
+  <main class="board">
+    <section class="phone-wrap">
+      <div class="screen-name"><b>01 首页</b><span>情绪天气 + 快捷入口</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+          <div class="topbar"><div class="hello">晚上好，Endymion<b>今天心里天气如何？</b></div><div class="round-btn">☾</div></div>
+          <div class="avatar-stage">
+            <div class="orbit"></div><div class="orb"><div class="smile"></div></div>
+            <div class="avatar-caption"><span>小晴 · 待机中</span><span class="mood-pill">平静 62%</span></div>
+          </div>
+          <div class="card prompt-card"><h3>先说一句也可以</h3><p>我会陪你把今天最堵的情绪翻译成更清楚的话。</p></div>
+          <div class="quick-grid">
+            <div class="quick"><b>🌙</b>睡前清空</div>
+            <div class="quick"><b>🎙️</b>按住说话</div>
+            <div class="quick"><b>🫧</b>3 分钟呼吸</div>
+            <div class="quick"><b>🌿</b>记录心情</div>
+          </div>
+          <nav class="tabbar"><div class="tab active"><b>◒</b>首页</div><div class="tab"><b>✦</b>聊天</div><div class="tab"><b>▥</b>记录</div><div class="tab"><b>⌘</b>我的</div></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="phone-wrap">
+      <div class="screen-name"><b>02 AI 聊天</b><span>GIF 状态 + 文本陪伴</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="blob b1"></div><div class="blob b2"></div>
+          <div class="topbar"><div class="hello">小晴正在陪你<b>慢慢说，不急</b></div><div class="round-btn">⋯</div></div>
+          <div class="chat-list">
+            <div class="mini-avatar"><span class="face"></span> 小晴 · comforting.gif</div>
+            <div class="bubble ai">我在。你可以不用组织得很清楚，先把最难受的那一句说出来就好。</div>
+            <div class="bubble me">今天被领导说了，感觉自己特别没用。</div>
+            <div class="mini-avatar"><span class="face"></span> 小晴 · thinking.gif</div>
+            <div class="bubble ai">这听起来不只是“被说了”，更像是你觉得自己的努力没有被看见。我们先分开看：他说了什么？你心里最刺痛的是哪一句？</div>
+            <div class="bubble me">他说我考虑问题太简单。</div>
+            <div class="bubble ai typing"><i></i><i></i><i></i></div>
+          </div>
+          <div class="composer"><div class="input">输入文字，或按住右侧说话</div><div class="mic">🎙</div></div>
+          <nav class="tabbar"><div class="tab"><b>◒</b>首页</div><div class="tab active"><b>✦</b>聊天</div><div class="tab"><b>▥</b>记录</div><div class="tab"><b>⌘</b>我的</div></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="phone-wrap">
+      <div class="screen-name"><b>03 语音聊天</b><span>Whisper ASR + edge-tts</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="blob b2"></div><div class="blob b3"></div>
+          <div class="topbar"><div class="hello">语音模式<b>我在认真听</b></div><div class="round-btn">×</div></div>
+          <div class="record-panel">
+            <div class="wave-ring"><span></span><span></span><span></span><div class="big-mic">🎙</div></div>
+            <h3>按住说话</h3>
+            <p>松开后转文字，AI 回复可自动播放。<br/>适合小程序、App 与 ESP32 设备。</p>
+            <div class="card asr-card"><small>Whisper 转写预览</small><div>“我今天有点烦，但又说不清是为什么。”</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="phone-wrap">
+      <div class="screen-name"><b>04 情绪签到</b><span>30 秒完成记录</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="blob b1"></div><div class="blob b3"></div>
+          <div class="topbar"><div class="hello">情绪记录<b>给今天一个名字</b></div><div class="round-btn">?</div></div>
+          <div class="checkin-title"><h2>现在最接近哪种感觉？</h2><p>不用准确，选一个最像的就好。</p></div>
+          <div class="mood-grid">
+            <div class="mood"><span class="emoji">🌤️</span><b>平静</b><span>能量稳定</span></div>
+            <div class="mood active"><span class="emoji">🌧️</span><b>委屈</b><span>想被看见</span></div>
+            <div class="mood"><span class="emoji">🌪️</span><b>焦虑</b><span>脑子停不下</span></div>
+            <div class="mood"><span class="emoji">🌙</span><b>疲惫</b><span>需要休息</span></div>
+          </div>
+          <div class="card slider-card"><b>强度 7 / 10</b><div class="slider-line"></div><small>场景：工作 · 睡前</small></div>
+          <nav class="tabbar"><div class="tab"><b>◒</b>首页</div><div class="tab"><b>✦</b>聊天</div><div class="tab active"><b>▥</b>记录</div><div class="tab"><b>⌘</b>我的</div></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="phone-wrap">
+      <div class="screen-name"><b>05 情绪趋势</b><span>周报与洞察</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="blob b2"></div>
+          <div class="topbar"><div class="hello">本周回看<b>你已经很努力了</b></div><div class="round-btn">↗</div></div>
+          <div class="card chart-card">
+            <div class="chart-head"><h3>情绪天气图</h3><span class="mood-pill">7 天</span></div>
+            <div class="chart">
+              <div class="bar" style="height:72px" data-d="一"></div>
+              <div class="bar" style="height:118px" data-d="二"></div>
+              <div class="bar" style="height:96px" data-d="三"></div>
+              <div class="bar" style="height:154px" data-d="四"></div>
+              <div class="bar" style="height:124px" data-d="五"></div>
+              <div class="bar" style="height:86px" data-d="六"></div>
+              <div class="bar" style="height:132px" data-d="日"></div>
+            </div>
+          </div>
+          <div class="card insight"><b>小晴观察</b><p>你最容易在工作日晚上感到疲惫和委屈。下周三前后，可以提前安排一个“低电量保护时间”。</p></div>
+          <div class="quick-grid"><div class="quick"><b>42</b>次对话</div><div class="quick"><b>16</b>分钟语音</div><div class="quick"><b>5</b>次练习</div><div class="quick"><b>3</b>个高频触发</div></div>
+          <nav class="tabbar"><div class="tab"><b>◒</b>首页</div><div class="tab"><b>✦</b>聊天</div><div class="tab active"><b>▥</b>记录</div><div class="tab"><b>⌘</b>我的</div></nav>
+        </div>
+      </div>
+    </section>
+
+    <section class="phone-wrap">
+      <div class="screen-name"><b>06 设备绑定</b><span>小智 ESP32 / 小暖灯</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="device-hero card"><h3>连接你的<br/>小暖灯设备</h3><p>支持语音聊天、TTS 播放、状态上报和家属关怀扩展。</p><div class="device-ill"></div></div>
+          <div class="device-list">
+            <div class="card device-item"><span class="status-dot"></span><div><b>客厅小暖灯</b><span>在线 · 电量 78% · 固件 0.1.0</span></div></div>
+            <div class="card device-item"><span class="status-dot" style="background:#d9a94e"></span><div><b>卧室 ESP32-S3</b><span>待绑定 · 输入 6 位绑定码</span></div></div>
+          </div>
+          <div class="quick-grid"><div class="quick"><b>＋</b>扫码绑定</div><div class="quick"><b>⌁</b>配网指引</div></div>
+          <nav class="tabbar"><div class="tab"><b>◒</b>首页</div><div class="tab"><b>✦</b>聊天</div><div class="tab"><b>▥</b>记录</div><div class="tab active"><b>⌘</b>我的</div></nav>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="section-title"><h2>老年陪伴设备 / 家属端方向</h2><span>第二视觉人格：小暖，适老化更稳、更慢、更大字</span></div>
+  <section class="board">
+    <section class="phone-wrap elder">
+      <div class="screen-name"><b>07 老人端陪伴</b><span>大字语音优先</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="topbar"><div class="hello">早上好，王阿姨<b>今天想听点什么？</b></div><div class="round-btn">🔊</div></div>
+          <div class="avatar-stage"><div class="orbit"></div><div class="orb"><div class="smile"></div></div><div class="avatar-caption"><span>小暖 · 语音待机</span><span class="mood-pill">声音偏慢</span></div></div>
+          <div class="card prompt-card"><h3>我在这儿陪您说说话</h3><p>可以问天气、听老歌、给家人留言，也可以随便聊聊今天的事。</p></div>
+          <div class="quick-grid"><div class="quick"><b>🎵</b>听一首歌</div><div class="quick"><b>💬</b>给孩子留言</div><div class="quick"><b>☀️</b>今日天气</div><div class="quick"><b>📞</b>联系家人</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="phone-wrap">
+      <div class="screen-name"><b>08 家属端概览</b><span>摘要而非监控</span></div>
+      <div class="phone">
+        <div class="status"><span>9:41</span><div class="bars"><i></i><i></i><i></i></div></div>
+        <div class="app">
+          <div class="topbar"><div class="hello">爸妈状态<b>今天整体平稳</b></div><div class="round-btn">♡</div></div>
+          <div class="card chart-card"><div class="chart-head"><h3>互动摘要</h3><span class="mood-pill">今日</span></div><div class="quick-grid"><div class="quick"><b>6</b>次对话</div><div class="quick"><b>18</b>分钟陪聊</div><div class="quick"><b>2</b>次听歌</div><div class="quick"><b>0</b>异常提醒</div></div></div>
+          <div class="card family-card"><h3>小暖建议</h3><div class="family-row"><span>妈妈今天提到</span><b>想念老同事</b></div><div class="family-row"><span>建议行动</span><b>晚上打个电话</b></div><div class="family-row"><span>设备状态</span><b>在线 78%</b></div></div>
+          <div class="card insight"><b>隐私原则</b><p>默认只显示摘要，不展示完整聊天原文。老人授权后才可同步更多内容。</p></div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <section class="spec">
+    <div>
+      <h3>色彩系统</h3>
+      <div class="palette"><span class="swatch" style="background:#fbf4e8"></span><span class="swatch" style="background:#f6b85a"></span><span class="swatch" style="background:#e9785f"></span><span class="swatch" style="background:#83b8b5"></span><span class="swatch" style="background:#263548"></span></div>
+      <p>主色是暖纸色、夕阳橙和安静蓝绿。避免医疗感蓝白，也避免泛 AI 紫色渐变。</p>
+    </div>
+    <div>
+      <h3>虚拟形象落地</h3>
+      <ul><li>第一期用 GIF：idle / listening / thinking / comforting / happy / guiding / alert / sleep。</li><li>后端返回 avatarState，前端统一映射资源。</li><li>小程序控制单张 GIF 体积，建议 WebP/GIF 双资源策略。</li></ul>
+    </div>
+    <div>
+      <h3>UniApp 实现注意</h3>
+      <ul><li>尺寸使用 rpx，核心卡片组件跨小程序和 App 复用。</li><li>语音按钮使用条件编译处理 App 与微信权限差异。</li><li>复杂背景可降级为静态渐变，保证低端机流畅。</li></ul>
+    </div>
+    <div>
+      <h3>交互动效</h3>
+      <ul><li>虚拟形象呼吸动画对应 GIF 或 CSS 动画。</li><li>ASR 等待时显示波纹，TTS 播放时显示声波。</li><li>高风险提醒使用低饱和深蓝，不用刺眼红色制造压力。</li></ul>
+    </div>
+  </section>
+</body>
+</html>

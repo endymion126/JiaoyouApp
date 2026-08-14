@@ -1,0 +1,51 @@
+{
+  "pages": [
+    { "path": "pages/index/index", "style": { "navigationBarTitleText": "小晴" } },
+    { "path": "pages/chat/chat", "style": { "navigationBarTitleText": "和小晴聊聊" } },
+    { "path": "pages/chat/voice", "style": { "navigationBarTitleText": "语音聊天" } },
+    { "path": "pages/emotion/checkin", "style": { "navigationBarTitleText": "情绪签到" } },
+    { "path": "pages/emotion/history", "style": { "navigationBarTitleText": "情绪趋势" } },
+    { "path": "pages/device/list", "style": { "navigationBarTitleText": "小暖设备" } },
+    { "path": "pages/device/chat-history", "style": { "navigationBarTitleText": "设备聊天记录" } },
+    { "path": "pages/device/voice-messages", "style": { "navigationBarTitleText": "语音留言" } },
+    { "path": "pages/profile/profile", "style": { "navigationBarTitleText": "我的" } },
+    { "path": "pages/profile/privacy", "style": { "navigationBarTitleText": "隐私设置" } }
+  ],
+  "tabBar": {
+    "color": "#81776c",
+    "selectedColor": "#e9785f",
+    "backgroundColor": "#fffaf1",
+    "borderStyle": "white",
+    "list": [
+      {
+        "pagePath": "pages/index/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/chat/chat",
+        "text": "聊天",
+        "iconPath": "static/tabbar/chat.png",
+        "selectedIconPath": "static/tabbar/chat-active.png"
+      },
+      {
+        "pagePath": "pages/emotion/history",
+        "text": "记录",
+        "iconPath": "static/tabbar/record.png",
+        "selectedIconPath": "static/tabbar/record-active.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
+        "text": "我的",
+        "iconPath": "static/tabbar/profile.png",
+        "selectedIconPath": "static/tabbar/profile-active.png"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#fbf4e8",
+    "backgroundColor": "#fbf4e8"
+  }
+}

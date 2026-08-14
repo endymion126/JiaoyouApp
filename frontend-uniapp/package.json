@@ -1,0 +1,44 @@
+{
+  "name": "emotion-companion-standard-uniapp",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "clean": "node scripts/clean.js",
+    "dev:mp-weixin": "uni -p mp-weixin",
+    "build:mp-weixin": "npm run clean && uni build -p mp-weixin && node scripts/patch-mp-vendor.js && node scripts/verify-mp-build.js",
+    "dev:h5": "vite --host 0.0.0.0",
+    "build:h5": "npm run clean && vite build"
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-app-harmony": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-app-plus": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-components": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-h5": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-alipay": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-baidu": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-harmony": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-jd": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-kuaishou": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-lark": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-qq": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-toutiao": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-weixin": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-mp-xhs": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-quickapp-webview": "3.0.0-alpha-5010320260611001",
+    "vue": "^3.5.38",
+    "vue-i18n": "^9.14.4"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "^3.4.31",
+    "@dcloudio/uni-automator": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-cli-shared": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/uni-stacktracey": "3.0.0-alpha-5010320260611001",
+    "@dcloudio/vite-plugin-uni": "3.0.0-alpha-5010320260611001",
+    "@vitejs/plugin-vue": "6.0.7",
+    "@vue/runtime-core": "^3.5.38",
+    "sass": "latest",
+    "semver": "^7.8.5",
+    "vite": "5.2.8"
+  }
+}
